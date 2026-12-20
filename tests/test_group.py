@@ -43,6 +43,23 @@ class TestStorageAndGroup(unittest.TestCase):
         with self.assertRaises(ValueError):
             add_person(data, "Ali")
 
+    def test_add_person_case_insensitive(self):
+        data = {"people": [], "expenses": []}
+        add_person(data, "Ali")
+
+       
+        with self.assertRaises(ValueError):
+            add_person(data, "ali")
+        with self.assertRaises(ValueError):
+            add_person(data, "ALI")
+
+    
+        self.assertEqual(data["people"], ["Ali"])
+
+       
+        add_person(data, "Vali")
+        self.assertEqual(data["people"], ["Ali", "Vali"])
+
     def test_add_expense_valid_and_errors(self):
         data = {"people": ["Ali"], "expenses": []}
         with self.assertRaises(ValueError):
@@ -61,3 +78,4 @@ class TestStorageAndGroup(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    

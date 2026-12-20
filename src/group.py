@@ -2,7 +2,8 @@ def add_person(data, name):
     clean_name = name.strip()
     if not clean_name:
         raise ValueError("Name cannot be empty.")
-    if clean_name in data["people"]:
+    existing_names = [person.lower() for person in data["people"]]
+    if clean_name.lower() in existing_names:
         raise ValueError(f"'{clean_name}' is already in the group.")
     data["people"].append(clean_name)
 

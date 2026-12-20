@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Splitter</title>
+<style>
+  :root {
+    --navy:#14123A; --coral:#FF6B5A; --teal:#19C3B1; --yellow:#FFC93C; --purple:#7C5CFF;
+    --bg:#FFF8EE; --card:#fff; --text:#14123A; --muted:#6b6890; --soft:#F7F4FF; --chip:#EFEAFF;
+    --border:#ddd8ee; --input:#fff; --plus:#D6F6F2; --minus:#FFE0DC; --pay:#FFF3D1; --pay-arrow:#9a7a00;
+    --shadow:rgba(20,18,58,.10); --btn-dark:#14123A; --toast:#14123A; --x:#9a97b8;
+  }
+  [data-theme="dark"] {
+    --bg:#0E0D24; --card:#1B1940; --text:#F3EFFF; --muted:#A9A5D0; --soft:#26234F; --chip:#2C2960;
+    --border:#3A3670; --input:#14123A; --plus:#0F4A46; --minus:#5C2B30; --pay:#3A3112; --pay-arrow:#FFC93C;
+    --shadow:rgba(0,0,0,.4); --btn-dark:#3B2A8C; --toast:#3B2A8C; --x:#8C88B5;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); transition:background .3s, color .3s; }
+  header { position:relative; background:linear-gradient(135deg, #14123A 0%, #3B2A8C 100%); color:#FFF8EE; padding:56px 20px 90px; text-align:center; }
+  header h1 { margin:0 0 6px; font-size:2.3rem; }
+  header p { margin:0; opacity:.8; }
+  .controls { position:absolute; top:14px; right:14px; display:flex; gap:8px; align-items:center; }
+  .seg { display:inline-flex; border:2px solid rgba(255,248,238,.45); border-radius:999px; overflow:hidden; }
+  .seg button { background:transparent; color:#FFF8EE; padding:5px 12px; font-size:.85rem; border-radius:0; }
+  .seg button.on { background:#FFF8EE; color:#14123A; }
+  .round { width:36px; height:36px; padding:0; border-radius:50%; background:transparent; border:2px solid rgba(255,248,238,.45); color:#FFF8EE; font-size:1.05rem; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 16px; }
+  .stats { position:relative; z-index:2; display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-top:-62px; }
+  .stat { background:var(--card); border-radius:16px; padding:16px 18px; box-shadow:0 6px 20px var(--shadow); }
+  .stat span { display:block; font-size:.85rem; color:var(--muted); font-weight:600; }
+  .stat strong { display:block; font-size:1.6rem; margin-top:4px; }
+  .stat:nth-child(1) { border-left:6px solid var(--coral); } .stat:nth-child(2) { border-left:6px solid var(--teal); }
+  .stat:nth-child(3) { border-left:6px solid var(--yellow); } .stat:nth-child(4) { border-left:6px solid var(--purple); }
+  main { display:grid; gap:20px; grid-template-columns:1fr 1fr; margin:20px 0 30px; }
+  .card { background:var(--card); border-radius:18px; padding:22px; box-shadow:0 6px 20px var(--shadow); border-top:6px solid var(--purple); }
+  .card.teal { border-top-color:var(--teal); } .card.coral { border-top-color:var(--coral); } .card.yellow { border-top-color:var(--yellow); }
+  .wide { grid-column:1 / -1; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+  h2 { margin:0; font-size:1.25rem; }
+  form { display:flex; flex-direction:column; gap:10px; }
+  input, select { padding:11px 12px; font-size:1rem; border:2px solid var(--border); border-radius:10px; font-family:inherit; background:var(--input); color:var(--text); }
+  input:focus, select:focus { outline:none; border-color:var(--purple); }
+  button { padding:11px 14px; font-size:1rem; font-weight:700; border:none; border-radius:10px; cursor:pointer; background:var(--purple); color:#fff; font-family:inherit; }
+  button:hover { filter:brightness(1.1); }
+  .teal button.main { background:var(--teal); color:#14123A; }
+  button.small { padding:7px 12px; font-size:.9rem; background:var(--btn-dark); }
+  button.ghost { background:transparent; color:var(--muted); border:2px solid var(--border); }
+  button.x { padding:0 8px; background:transparent; color:var(--x); font-size:1.2rem; line-height:1.4; }
+  button.x:hover { color:var(--coral); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 8px 6px 6px; border-radius:999px; background:var(--chip); font-weight:600; }
+  .chip.plus { background:var(--plus); padding:7px 12px; } .chip.minus { background:var(--minus); padding:7px 12px; } .chip.even { padding:7px 12px; }
+  .avatar { width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:.85rem; color:#14123A; flex:none; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  li.pay { display:flex; align-items:center; gap:10px; padding:12px 14px; background:var(--pay); border-radius:12px; font-size:1.05rem; }
+  li.pay .arrow { color:var(--pay-arrow); font-weight:800; } li.pay strong { margin-left:auto; font-size:1.15rem; }
+  li.row { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--soft); border-radius:10px; }
+  li.row .icon { font-size:1.4rem; } li.row .info { flex:1; } li.row small { display:block; color:var(--muted); }
+  .donut { display:flex; justify-content:center; margin-bottom:16px; }
+  .donut svg { width:180px; height:180px; }
+  .donut .ring { stroke:var(--chip); }
+  .donut-label { fill:var(--muted); font-size:11px; text-anchor:middle; font-weight:600; }
+  .donut-value { fill:var(--text); font-size:19px; text-anchor:middle; font-weight:800; }
+  .bar-row { display:grid; grid-template-columns:90px 1fr 110px; gap:10px; align-items:center; margin-bottom:10px; }
+  .bar-track { background:var(--chip); border-radius:999px; height:16px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:999px; transition:width .4s; }
+  .bar-row .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bar-row .val { text-align:right; font-weight:700; white-space:nowrap; }
+  .muted { color:var(--muted); }
+  .footer { text-align:center; margin:0 0 40px; }
+  #error { display:none; grid-column:1 / -1; background:var(--coral); color:#14123A; padding:12px 16px; border-radius:12px; font-weight:700; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(80px); background:var(--toast); color:#fff; padding:12px 20px; border-radius:999px; font-weight:600; transition:transform .3s; z-index:10; }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } .stats { grid-template-columns:1fr 1fr; } .bar-row { grid-template-columns:64px 1fr 100px; } header { padding-top:60px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" id="lang-en" data-lang="en">EN</button>
+      <button type="button" id="lang-az" data-lang="az">AZ</button>
+    </div>
+    <button type="button" class="round" id="theme-btn" aria-label="Toggle dark mode">🌙</button>
+  </div>
+  <h1 data-i18n="title">Expense Splitter</h1>
+  <p data-i18n="subtitle">Share costs with friends and see who owes whom</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><span data-i18n="totalSpent">Total spent</span><strong id="st-total">0.00 AZN</strong></div>
+    <div class="stat"><span data-i18n="expenses">Expenses</span><strong id="st-count">0</strong></div>
+    <div class="stat"><span data-i18n="people">People</span><strong id="st-people">0</strong></div>
+    <div class="stat"><span data-i18n="eachShare">Each share</span><strong id="st-share">0.00 AZN</strong></div>
+  </div>
+
+  <main>
+    <div id="error"></div>
+
+    <section class="card">
+      <div class="head"><h2 data-i18n="addPersonTitle">1. Add a person</h2></div>
+      <form id="person-form">
+        <input id="person-name" data-i18n-ph="name" placeholder="Name" autocomplete="off">
+        <button type="submit" data-i18n="addPerson">Add person</button>
+      </form>
+      <div class="chips" id="people"></div>
+    </section>
+
+    <section class="card teal">
+      <div class="head"><h2 data-i18n="addExpenseTitle">2. Add an expense</h2></div>
+      <form id="expense-form">
+        <input id="exp-desc" data-i18n-ph="whatWasIt" placeholder="What was it?" autocomplete="off">
+        <input id="exp-amount" data-i18n-ph="amount" placeholder="Amount" inputmode="decimal" autocomplete="off">
+        <select id="exp-payer"></select>
+        <button class="main" type="submit" data-i18n="addExpense">Add expense</button>
+      </form>
+    </section>
+
+    <section class="card coral wide">
+      <div class="head"><h2 data-i18n="whoOwesTitle">3. Who owes whom</h2><button class="small" id="copy-btn" type="button" data-i18n="copySummary">Copy summary</button></div>
+      <ul id="settlements"></ul>
+      <div class="chips" id="balances"></div>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2 data-i18n="whoPaid">Who paid what</h2></div>
+      <div id="bars"></div>
+    </section>
+
+    <section class="card yellow">
+      <div class="head"><h2 data-i18n="expenses">Expenses</h2></div>
+      <ul id="expenses"></ul>
+    </section>
+  </main>
+  <div class="footer"><button class="ghost" id="reset-btn" type="button" data-i18n="startOver">Start over (delete everything)</button></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COLORS = ["#FFC93C", "#19C3B1", "#FF6B5A", "#B9A6FF", "#8FD694", "#7CC4FF"];
+
+// ---------- Languages ----------
+const I18N = {
+  en: {
+    title: "Expense Splitter", subtitle: "Share costs with friends and see who owes whom",
+    totalSpent: "Total spent", expenses: "Expenses", people: "People", eachShare: "Each share",
+    addPersonTitle: "1. Add a person", name: "Name", addPerson: "Add person",
+    addExpenseTitle: "2. Add an expense", whatWasIt: "What was it?", amount: "Amount", addExpense: "Add expense",
+    whoOwesTitle: "3. Who owes whom", copySummary: "Copy summary", whoPaid: "Who paid what",
+    startOver: "Start over (delete everything)", total: "Total",
+    addPersonFirst: "Add a person first", noPeople: "No people yet.", noExpenses: "No expenses yet.",
+    emptyResult: "Add people and expenses to see the result.", allEven: "Nobody owes anything. All even!",
+    paidBy: (n) => "paid by " + n, expenseFallback: "Expense",
+    getsBack: (m) => "gets back " + m, owes: (m) => "owes " + m, even: "even",
+    removeTitle: (n) => "Remove " + n, deleteTitle: "Delete this expense",
+    tPersonAdded: "Person added", tExpenseAdded: "Expense added", tRemoved: (n) => "Removed " + n,
+    tExpenseDeleted: "Expense deleted", tReset: "Everything deleted", tCopied: "Summary copied",
+    copyFail: "Could not copy. Select the text and copy it by hand.", confirmReset: "Delete all people and expenses?",
+    sumTitle: "Expense Splitter", sumTotal: "Total", sumNobody: "Nobody owes anything.",
+    sumLine: (a, b, m) => a + " pays " + b + ": " + m, generic: "Something went wrong.",
+    themeLabel: "Toggle dark mode",
+  },
+  az: {
+    title: "Xərc bölüşdürücü", subtitle: "Xərcləri dostlarla böl və kimin kimə borclu olduğunu gör",
+    totalSpent: "Ümumi xərc", expenses: "Xərclər", people: "İnsanlar", eachShare: "Hər kəsin payı",
+    addPersonTitle: "1. Şəxs əlavə et", name: "Ad", addPerson: "Şəxs əlavə et",
+    addExpenseTitle: "2. Xərc əlavə et", whatWasIt: "Nə üçün idi?", amount: "Məbləğ", addExpense: "Xərc əlavə et",
+    whoOwesTitle: "3. Kim kimə borcludur", copySummary: "Xülasəni kopyala", whoPaid: "Kim nə qədər ödəyib",
+    startOver: "Hər şeyi sil və yenidən başla", total: "Cəmi",
+    addPersonFirst: "Əvvəlcə şəxs əlavə et", noPeople: "Hələ heç kim yoxdur.", noExpenses: "Hələ xərc yoxdur.",
+    emptyResult: "Nəticəni görmək üçün şəxs və xərc əlavə et.", allEven: "Heç kim heç kimə borclu deyil. Hər şey bərabərdir!",
+    paidBy: (n) => "ödəyən: " + n, expenseFallback: "Xərc",
+    getsBack: (m) => "geri alacaq: " + m, owes: (m) => "borcludur: " + m, even: "hesablaşıb",
+    removeTitle: (n) => "Sil: " + n, deleteTitle: "Bu xərci sil",
+    tPersonAdded: "Şəxs əlavə olundu", tExpenseAdded: "Xərc əlavə olundu", tRemoved: (n) => n + " silindi",
+    tExpenseDeleted: "Xərc silindi", tReset: "Hamısı silindi", tCopied: "Xülasə kopyalandı",
+    copyFail: "Kopyalamaq alınmadı. Mətni seçib əllə kopyalayın.", confirmReset: "Bütün şəxslər və xərclər silinsin?",
+    sumTitle: "Xərc bölüşdürücü", sumTotal: "Cəmi", sumNobody: "Heç kim borclu deyil.",
+    sumLine: (a, b, m) => a + " → " + b + ": " + m, generic: "Nəsə səhv getdi.",
+    themeLabel: "Qaranlıq rejimi dəyiş",
+  },
+};
+// The server sends its error messages in English; show the Azerbaijani version when AZ is selected.
+const ERRORS_AZ = [
+  [/^Name cannot be empty\.$/, () => "Ad boş ola bilməz."],
+  [/^'(.*)' is already in the group\.$/, (m) => "'" + m[1] + "' artıq qrupdadır."],
+  [/^At least 2 people are required to split an expense\.$/, () => "Xərci bölmək üçün ən azı 2 nəfər lazımdır."],
+  [/^Payer '(.*)' is not in the group\.$/, (m) => "Ödəyən '" + m[1] + "' qrupda deyil."],
+  [/^Expense amount must be greater than 0\.$/, () => "Məbləğ 0-dan böyük olmalıdır."],
+  [/^Amount must be a number\.$/, () => "Məbləğ rəqəm olmalıdır."],
+  [/^'(.*)' is not in the group\.$/, (m) => "'" + m[1] + "' qrupda deyil."],
+  [/^'(.*)' paid for an expense\. Delete that expense first\.$/, (m) => "'" + m[1] + "' xərc ödəyib. Əvvəl həmin xərci silin."],
+  [/^Expense not found\.$/, () => "Xərc tapılmadı."],
+  [/^Data file is damaged and cannot be read\.$/, () => "Məlumat faylı zədəlidir və oxuna bilmir."],
+];
+
+function loadPref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function savePref(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } }
+
+let lang = loadPref("lang") || ((navigator.language || "").toLowerCase().startsWith("az") ? "az" : "en");
+let theme = loadPref("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+let lastState = null, lastError = "", acted = false, wasEven = false;
+
+const t = (key, ...args) => { const v = I18N[lang][key]; return typeof v === "function" ? v(...args) : v; };
+function translateError(message) {
+  if (lang !== "az") return message;
+  for (const [pattern, make] of ERRORS_AZ) { const m = message.match(pattern); if (m) return make(m); }
+  return message;
+}
+
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
+  $("lang-en").classList.toggle("on", lang === "en");
+  $("lang-az").classList.toggle("on", lang === "az");
+  $("theme-btn").setAttribute("aria-label", t("themeLabel"));
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  $("theme-btn").textContent = theme === "dark" ? "☀️" : "🌙";
+}
+
+// ---------- Helpers ----------
+function money(value) { return Number(value).toFixed(2) + " AZN"; }
+function colorFor(name) {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
+  return COLORS[hash % COLORS.length];
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function svgEl(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+  return node;
+}
+function avatar(name) {
+  const node = el("span", "avatar", name.charAt(0).toUpperCase());
+  node.style.background = colorFor(name);
+  return node;
+}
+function iconFor(description) {
+  const text = description.toLowerCase();
+  const groups = [
+    [["hotel", "hostel", "airbnb", "otel", "villa"], "🏨"],
+    [["food", "dinner", "lunch", "breakfast", "restaurant", "cafe", "yemək", "nahar"], "🍽️"],
+    [["taxi", "uber", "bus", "metro", "fuel", "petrol", "transport", "taksi"], "🚕"],
+    [["ticket", "museum", "club", "fun", "bilet"], "🎟️"],
+    [["grocer", "market", "shop", "bazar"], "🛒"],
+  ];
+  for (const [words, icon] of groups) if (words.some((w) => text.includes(w))) return icon;
+  return "🧾";
+}
+function showError(raw) {
+  lastError = raw;
+  const box = $("error");
+  box.textContent = raw ? translateError(raw) : "";
+  box.style.display = raw ? "block" : "none";
+}
+let toastTimer;
+function toast(message) {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 2200);
+}
+
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = el("canvas");
+  canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20";
+  document.body.append(canvas);
+  const w = (canvas.width = innerWidth), h = (canvas.height = innerHeight);
+  const ctx = canvas.getContext("2d");
+  const pieces = Array.from({ length: 140 }, () => ({
+    x: Math.random() * w, y: -20 - Math.random() * h * 0.6, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4,
+    size: 6 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+  }));
+  const start = performance.now();
+  function frame(now) {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of pieces) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      ctx.restore();
+    }
+    if (now - start < 3200) requestAnimationFrame(frame); else canvas.remove();
+  }
+  requestAnimationFrame(frame);
+}
+
+async function api(path, body, method) {
+  const options = {};
+  if (body !== undefined || method) {
+    options.method = method || "POST";
+    if (body !== undefined) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(body);
+    }
+  }
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Something went wrong.");
+  return result;
+}
+
+function emptyText(text) { return el("li", "muted", text); }
+
+function buildDonut(state) {
+  const total = state.stats.total;
+  const svg = svgEl("svg", { viewBox: "0 0 180 180" });
+  const R = 62, C = 2 * Math.PI * R;
+  svg.append(svgEl("circle", { class: "ring", cx: 90, cy: 90, r: R, fill: "none", "stroke-width": 26 }));
+  let offset = 0;
+  if (total > 0) {
+    for (const name of state.people) {
+      const part = (state.stats.paid[name] || 0) / total;
+      if (part <= 0) continue;
+      svg.append(svgEl("circle", {
+        cx: 90, cy: 90, r: R, fill: "none", "stroke-width": 26, stroke: colorFor(name),
+        "stroke-dasharray": (part * C) + " " + C, "stroke-dashoffset": -offset, transform: "rotate(-90 90 90)",
+      }));
+      offset += part * C;
+    }
+  }
+  const label = svgEl("text", { class: "donut-label", x: 90, y: 84 });
+  label.textContent = t("total") + " (AZN)";
+  const value = svgEl("text", { class: "donut-value", x: 90, y: 108 });
+  value.textContent = Number(total).toFixed(2);
+  svg.append(label, value);
+  const wrapper = el("div", "donut");
+  wrapper.append(svg);
+  return wrapper;
+}
+
+function render(state) {
+  lastState = state;
+  const stats = state.stats;
+  $("st-total").textContent = money(stats.total);
+  $("st-count").textContent = stats.count;
+  $("st-people").textContent = state.people.length;
+  $("st-share").textContent = money(stats.per_person);
+
+  $("people").replaceChildren(...state.people.map((name) => {
+    const chip = el("span", "chip");
+    const remove = el("button", "x", "×");
+    remove.type = "button";
+    remove.title = t("removeTitle", name);
+    remove.addEventListener("click", () => send("/api/people/remove", { name }, t("tRemoved", name)));
+    chip.append(avatar(name), name, remove);
+    return chip;
+  }));
+
+  const select = $("exp-payer");
+  const previous = select.value;
+  select.replaceChildren(...(state.people.length
+    ? state.people.map((name) => new Option(name, name))
+    : [new Option(t("addPersonFirst"), "")]));
+  if (state.people.includes(previous)) select.value = previous;
+
+  const list = $("settlements");
+  if (state.settlements.length === 0) {
+    list.replaceChildren(emptyText(state.expenses.length ? t("allEven") : t("emptyResult")));
+  } else {
+    list.replaceChildren(...state.settlements.map((p) => {
+      const li = el("li", "pay");
+      li.append(avatar(p.from), el("span", "", p.from), el("span", "arrow", "→"), avatar(p.to), el("span", "", p.to), el("strong", "", money(p.amount)));
+      return li;
+    }));
+  }
+
+  $("balances").replaceChildren(...state.people.map((name) => {
+    const value = state.balances[name];
+    const kind = value > 0 ? "plus" : value < 0 ? "minus" : "even";
+    const text = value > 0 ? t("getsBack", money(value)) : value < 0 ? t("owes", money(-value)) : t("even");
+    return el("span", "chip " + kind, name + ": " + text);
+  }));
+
+  const paid = stats.paid;
+  const max = Math.max(1, ...Object.values(paid));
+  const bars = $("bars");
+  if (state.people.length === 0) {
+    bars.replaceChildren(el("p", "muted", t("noPeople")));
+  } else {
+    const rows = state.people.map((name) => {
+      const row = el("div", "bar-row");
+      const track = el("div", "bar-track");
+      const fill = el("div", "bar-fill");
+      fill.style.width = ((paid[name] || 0) / max * 100) + "%";
+      fill.style.background = colorFor(name);
+      track.append(fill);
+      row.append(el("span", "name", name), track, el("span", "val", money(paid[name] || 0)));
+      return row;
+    });
+    bars.replaceChildren(buildDonut(state), ...rows);
+  }
+
+  const expenses = $("expenses");
+  if (state.expenses.length === 0) {
+    expenses.replaceChildren(emptyText(t("noExpenses")));
+  } else {
+    expenses.replaceChildren(...state.expenses.map((e, index) => {
+      const li = el("li", "row");
+      const info = el("div", "info");
+      info.append(el("strong", "", e.description || t("expenseFallback")), el("small", "", t("paidBy", e.payer)));
+      const remove = el("button", "x", "×");
+      remove.type = "button";
+      remove.title = t("deleteTitle");
+      remove.addEventListener("click", () => send("/api/expenses/" + index, undefined, t("tExpenseDeleted"), "DELETE"));
+      li.append(el("span", "icon", iconFor(e.description || "")), info, el("strong", "", money(e.amount)), remove);
+      return li;
+    }));
+  }
+
+  const allEven = state.expenses.length > 0 && state.settlements.length === 0;
+  if (acted && allEven && !wasEven) confetti();
+  wasEven = allEven;
+}
+
+async function send(path, body, message, method, onSuccess) {
+  try {
+    acted = true;
+    render(await api(path, body, method));
+    showError("");
+    toast(message);
+    if (onSuccess) onSuccess();
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+$("person-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  send("/api/people", { name: $("person-name").value }, t("tPersonAdded"), "POST", () => { $("person-name").value = ""; });
+});
+
+$("expense-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  send("/api/expenses", {
+    description: $("exp-desc").value,
+    amount: $("exp-amount").value,
+    payer: $("exp-payer").value,
+  }, t("tExpenseAdded"), "POST", () => { $("exp-desc").value = ""; $("exp-amount").value = ""; });
+});
+
+$("copy-btn").addEventListener("click", async () => {
+  if (!lastState) return;
+  const lines = lastState.settlements.length
+    ? lastState.settlements.map((p) => t("sumLine", p.from, p.to, money(p.amount)))
+    : [t("sumNobody")];
+  const text = t("sumTitle") + "\n" + t("sumTotal") + ": " + money(lastState.stats.total) + "\n" + lines.join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(t("tCopied"));
+  } catch (error) {
+    showError(t("copyFail"));
+  }
+});
+
+$("reset-btn").addEventListener("click", () => {
+  if (confirm(t("confirmReset"))) send("/api/reset", {}, t("tReset"));
+});
+
+document.querySelectorAll("[data-lang]").forEach((button) => button.addEventListener("click", () => {
+  lang = button.dataset.lang;
+  savePref("lang", lang);
+  applyStatic();
+  if (lastState) render(lastState);
+  showError(lastError);
+}));
+$("theme-btn").addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
+  savePref("theme", theme);
+  applyTheme();
+});
+
+applyTheme();
+applyStatic();
+api("/api/state").then(render).catch((error) => showError(error.message));
+</script>
+</body>
+</html>
